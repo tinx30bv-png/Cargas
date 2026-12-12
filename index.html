@@ -195,7 +195,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <div><label for="p2">Llano</label><input id="p2" type="number" step="0.000001" min="0" inputmode="decimal"></div>
 <div><label for="p3">Valle</label><input id="p3" type="number" step="0.000001" min="0" inputmode="decimal"></div>
 </div>
-<label for="bs">Extra por pérdida de bono social (€/kWh, antes de impuestos)</label>
+<label for="bs">Extra por pérdida de bono social, solo cargador parquing V2C (€/kWh, antes de impuestos)</label>
 <input id="bs" type="number" step="0.001" min="0" inputmode="decimal">
 <label for="ls">Pérdidas de carga</label>
 <div class="suf" data-s="%"><input id="ls" type="number" step="0.1" min="0" inputmode="decimal"></div>
@@ -277,7 +277,7 @@ function calc(c,av){
   cur=to;
  }
  if(miss)return{cost:null,miss:true,est,wall};
- const en=batt*ep,ls=(wall-batt)*ep,pjt=wall*pj,bso=wall*k.bs,sub=en+ls+pjt+bso,ie=sub*k.cie/100,iva=(sub+ie)*k.cv/100;
+ const en=batt*ep,ls=(wall-batt)*ep,pjt=wall*pj,bso=/v2c/i.test(c.place||'')?wall*k.bs:0,sub=en+ls+pjt+bso,ie=sub*k.cie/100,iva=(sub+ie)*k.cv/100;
  return{cost:sub+ie+iva,miss:false,est,wall,ep,det:{en,ls,pj:pjt,bs:bso,sub,ie,iva}};
 }
 const cmp=(a,b)=>(a.date+(a.start||'')).localeCompare(b.date+(b.start||''));
@@ -360,7 +360,7 @@ function renderList(){
   if(!ext){
    rows+='<small>'+jn([c.cw?'Pérdidas incluidas':'Red: '+kw(r.wall),r.est?'precio estimado':''])+'</small>';
    if(!r.miss){const d=r.det;
-    rows+='<small>'+jn(['Precio medio '+f3(r.ep)+' €/kWh','Energía '+eur(d.en),d.ls>0.004?'Pérdida energética '+eur(d.ls):'',d.pj>0.004?'Peajes '+eur(d.pj):'','Bono social '+eur(d.bs),'Sin impuestos '+eur(d.sub)])+'</small>';
+    rows+='<small>'+jn(['Precio medio '+f3(r.ep)+' €/kWh','Energía '+eur(d.en),d.ls>0.004?'Pérdida energética '+eur(d.ls):'',d.pj>0.004?'Peajes '+eur(d.pj):'',d.bs>0.004?'Bono social '+eur(d.bs):'','Sin impuestos '+eur(d.sub)])+'</small>';
     rows+='<small>'+jn(['Impuesto eléctrico '+eur(d.ie),'IVA '+eur(d.iva),'Con impuestos '+eur(r.cost)+' ('+f3(r.cost/r.wall)+' €/kWh)'])+'</small>'}
   }else if(!r.miss&&c.kwh>0)rows+='<small>'+jn([f3(r.cost/c.kwh)+' €/kWh'])+'</small>';
   const cost=r.miss?'<div class="cost warn">'+(ext?'Falta importe':'Sin precio')+'</div>':'<div class="cost">'+(r.est?'≈ ':'')+eur(r.cost)+'</div>';
