@@ -69,6 +69,14 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 .cons{color:var(--acc)}
 .tot{color:var(--lo);font-weight:700}
 .kmx{color:#7b3fbf;font-size:1.15em;font-weight:700}
+.kmh{font-size:1.5em;font-weight:800;color:#7b3fbf;margin:14px 0 4px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kmh{color:#c9a3ff}}
+:root[data-theme="dark"] .kmh{color:#c9a3ff}
+.k-dg{background:rgba(123,63,191,.18)}
+.dgr{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.dgr b{white-space:nowrap}
+.dgr b.dgt{color:var(--acc);font-size:1.1em}
+.eur{color:var(--lo);font-size:1.15em;font-weight:700}
 .avg{color:var(--hi);font-size:1.15em;font-weight:700}
 .kmln{margin-top:4px}
 .it small.kmln{color:var(--acc)}
@@ -186,6 +194,10 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 </div>
 <div id="sum"></div>
 <div id="kmbox"></div>
+<div class="kmh">Desglose</div>
+<label for="dg">Ver desglose por</label>
+<select id="dg"><option value="t">Total</option><option value="m">Meses</option><option value="w">Semanas</option><option value="y">Años</option></select>
+<div id="dgbox"></div>
 </section>
 
 <section>
@@ -256,7 +268,7 @@ const $=id=>document.getElementById(id);
 const KEY='coste-carga-v1';
 const DEF={cfg:{ci:0,cv:21,cie:5.11,ct:'0',p1:0,p2:0,p3:0,bs:0,ls:10,cest:'2',gl:7,gp:1.55,cap:51.5,ini:100},places:['Casa','Parking']};
 const SEED={"cfg":{"ci":0,"cv":21,"cie":5.11,"ct":"0","cest":"2","p1":0.097553,"p2":0.029267,"p3":0.003292,"bs":0.018,"ls":10,"gl":7,"gp":1.55},"places":["Casa","Parking"],"prices":{"2026-11-16":[0.169,0.149,0.11,0.1,0.1,0.139,0.187,0.206,0.252,0.216,0.244,0.214,0.195,0.189,0.12,0.143,0.194,0.257,0.339,0.34,0.344,0.334,0.246,0.22],"2026-11-17":[0.16,0.13,0.1,0.07,0.07,0.07,0.09,0.15,0.2,0.18,0.24,0.2,0.19,0.19,0.14,0.16,0.18,0.2,0.27,0.27,0.26,0.27,0.18,0.11],"2026-11-18":[0.08,0.07,0.07,0.07,0.07,0.07,0.1,0.14,0.16,0.15,0.2,0.18,0.18,0.17,0.12,0.14,0.18,0.21,0.29,0.3,0.32,0.31,0.2,0.16],"2026-11-19":[0.09,0.09,0.09,0.09,0.09,0.09,0.09,0.13,0.16,0.11,0.18,0.18,0.18,0.18,0.11,0.11,0.11,0.16,0.3,0.31,0.33,0.31,0.21,0.18],"2026-11-20":[0.08,0.08,0.08,0.09,0.09,0.09,0.12,0.21,0.26,0.21,0.21,0.18,0.18,0.18,0.14,0.19,0.27,0.34,0.43,0.41,0.41,0.38,0.28,0.26],"2026-11-21":[0.21,0.21,0.2,0.2,0.2,0.2,0.19,0.19,0.19,0.17,0.14,0.13,0.12,0.12,0.13,0.14,0.18,0.21,0.22,0.2,0.2,0.2,0.15,0.11],"2026-11-22":[0.143,0.11,0.085,0.083,0.084,0.081,0.081,0.08,0.086,0.07,0.074,0.072,0.072,0.073,0.073,0.071,0.1,0.244,0.3,0.336,0.328,0.31,0.302,0.289],"2026-11-23":[0.177,0.176,0.176,0.175,0.175,0.179,0.206,0.293,0.322,0.209,0.233,0.208,0.207,0.215,0.154,0.173,0.22,0.283,0.426,0.418,0.405,0.377,0.279,0.246],"2026-11-24":[0.197,0.199,0.194,0.191,0.19,0.195,0.221,0.24,0.262,0.243,0.303,0.285,0.276,0.276,0.205,0.21,0.216,0.248,0.32,0.323,0.323,0.31,0.213,0.19],"2026-11-27":[0.22,0.2,0.2,0.2,0.19,0.19,0.22,0.28,0.3,0.25,0.29,0.26,0.26,0.26,0.18,0.19,0.24,0.29,0.38,0.37,0.37,0.36,0.28,0.24],"2026-11-28":[0.222,0.21,0.197,0.191,0.19,0.19,0.185,0.211,0.222,0.197,0.177,0.161,0.157,0.157,0.169,0.191,0.219,0.25,0.286,0.286,0.285,0.287,0.253,0.238],"2026-11-29":[0.22,0.206,0.203,0.203,0.2,0.204,0.216,0.217,0.214,0.198,0.194,0.186,0.182,0.18,0.18,0.186,0.222,0.244,0.263,0.272,0.264,0.243,0.224,0.209],"2026-11-30":[0.18,0.173,0.173,0.174,0.174,0.179,0.217,0.272,0.323,0.272,0.297,0.264,0.259,0.261,0.196,0.212,0.231,0.279,0.376,0.385,0.376,0.36,0.238,0.222],"2026-12-01":[0.224,0.195,0.185,0.182,0.181,0.185,0.204,0.268,0.306,0.242,0.285,0.274,0.27,0.269,0.203,0.215,0.224,0.267,0.376,0.38,0.372,0.352,0.26,0.228],"2026-12-04":[0.238,0.215,0.194,0.181,0.179,0.183,0.201,0.252,0.289,0.237,0.28,0.267,0.262,0.261,0.193,0.201,0.228,0.288,0.368,0.378,0.377,0.37,0.275,0.25],"2026-12-05":[0.239,0.216,0.195,0.189,0.188,0.191,0.216,0.222,0.244,0.221,0.196,0.182,0.176,0.174,0.173,0.178,0.202,0.24,0.259,0.255,0.258,0.246,0.233,0.208],"2026-12-06":[0.236,0.223,0.207,0.194,0.189,0.188,0.191,0.197,0.223,0.198,0.187,0.174,0.16,0.169,0.176,0.182,0.221,0.245,0.253,0.262,0.258,0.253,0.251,0.245],"2026-12-07":[0.202,0.183,0.182,0.183,0.183,0.183,0.2,0.232,0.263,0.256,0.295,0.272,0.269,0.273,0.206,0.222,0.25,0.27,0.37,0.359,0.366,0.355,0.271,0.238],"2026-12-08":[0.233,0.214,0.206,0.202,0.198,0.198,0.208,0.227,0.231,0.205,0.183,0.174,0.171,0.176,0.177,0.18,0.193,0.227,0.254,0.256,0.258,0.25,0.236,0.22],"2026-12-09":[0.213,0.193,0.178,0.172,0.164,0.173,0.193,0.253,0.286,0.238,0.275,0.263,0.259,0.262,0.19,0.195,0.222,0.267,0.35,0.352,0.354,0.355,0.276,0.233]},"charges":[],"notes":"","m":2};
-const VER='14/12-o (consumo)';
+const VER='14/12-q (desglose)';
 const FEST=new Set(['2026-01-01','2026-01-06','2026-04-03','2026-05-01','2026-08-15','2026-10-12','2026-11-01','2026-12-08','2026-12-25','2027-01-01','2027-01-06','2027-03-26','2027-05-01','2027-08-15','2027-10-12','2027-11-01','2027-12-08','2027-12-25']);
 const pad=n=>String(n).padStart(2,'0');
 const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -394,8 +406,9 @@ function totalCons(){
 function renderList(){
  const av=avg(),asc=S.charges.slice().sort(cmp),no={},cons={};asc.forEach((c,i)=>{no[c.id]=i+1});const cl=consumo();cl.forEach(q=>{cons[q.id]=q});let ak=0,am=0;cl.forEach(q=>{ak+=q.kwh;am+=q.km});
  const kmc={};let po=null,fo0=null;asc.forEach(c=>{if(c.odo>0){if(fo0==null)fo0=c.odo;if(po!=null&&c.odo>po)kmc[c.id]={seg:c.odo-po,tot:c.odo-fo0};po=c.odo}});
+ let gt=0,gm=0;asc.forEach(c=>{const r=calc(c,av);if(r.miss)gm++;else gt+=r.cost});
  const tc=totalCons(),ie=(S.cfg.cap>0?S.cfg.cap:51.5)*(S.cfg.ini>=0?S.cfg.ini:100)/100,kt=asc.reduce((a,c)=>a+c.kwh,0)+ie,avgT=(tc&&po>0&&tc.used>0)?tc.used/po*100:null;
- $('kmtop').innerHTML=(po!=null||asc.length)?'<div class="msg"><b class="kmx">Km totales del coche: '+(po!=null?fkm(po):'—')+' km</b> / <b class="kmx">kWh totales: '+kw(kt)+'</b>'+(avgT!=null?' / <b class="avg">Consumo medio total: '+n1(avgT)+' kWh/100 km ('+n1((kt-(S.cfg.cap>0?S.cfg.cap:51.5))/po*100)+' con pérdidas)</b>':'')+'</div>':'';
+ $('kmtop').innerHTML=(po!=null||asc.length)?'<div class="msg"><b class="kmx">Km totales del coche: '+(po!=null?fkm(po):'—')+' km</b> / <b class="kmx">kWh totales: '+kw(kt)+'</b>'+(avgT!=null?' / <b class="avg">Consumo medio total: '+n1(avgT)+' kWh/100 km ('+n1((kt-(S.cfg.cap>0?S.cfg.cap:51.5))/po*100)+' kWh/100 km con pérdidas)</b>':'')+(po>0?' / <b class="eur">Gasto medio: '+eur(gt/po*100)+'/100 km</b>':'')+' / <b class="eur">Gasto total: '+eur(gt)+(gm?' (faltan '+gm+' sin precio)':'')+'</b></div>':'';
  const nw=t=>'<span class="nw">'+t+'</span>',jn=a=>a.filter(Boolean).map((x,i,r)=>nw(x+(i<r.length-1?' /':''))).join(' '),f3=v=>v.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3});
  $('list').innerHTML=asc.slice().reverse().map(c=>{
   const r=calc(c,av),ext=c.type==='ext',pl=esc(c.place||(ext?'Carga externa':'Casa')),kind=isEnt(c)?'k-fam':ext?'k-ext':'k-own';
@@ -448,8 +461,8 @@ async function bulkRee(){const ds=missingDays();if(!ds.length)return;const b=$('
 function storeErr(){try{const k='__cc_t';localStorage.setItem(k,'1');if(localStorage.getItem(k)!=='1')return'no se puede leer';localStorage.removeItem(k);return''}catch(e){return(e&&e.name)?e.name:'Error'}}
 function showStore(){const er=storeErr(),b=$('stor');if(er){b.className='msg err';b.textContent='⚠ Aquí NO se pueden guardar datos ('+er+'): lo que apuntes o descargues se pierde al salir. Antes de salir pulsa «Ver mi copia como texto» (al final de la página) y guarda ese texto en una nota.'}else{b.className='msg ok';b.textContent=fromSeed?(SEED.charges&&SEED.charges.length?'Primera vez aquí: se han cargado los datos incluidos en el programa. A partir de ahora se guardan en este navegador.':'Programa nuevo y vacío. Pega tu copia en «Restaurar desde texto» (al final de la página) o empieza a apuntar cargas. Se guardan en este navegador.'):'✔ Datos guardados en este navegador.'}b.textContent+=' · Versión '+VER}
 function renderKm(){
- const mo={},wk={};let prev=null,first=null,last=null,tot=0;
- S.charges.slice().sort(cmp).forEach(c=>{if(c.odo>0){if(first==null)first=c.odo;last=c.odo;if(prev!=null&&c.odo>prev){const k=c.odo-prev;tot+=k;const a=c.date.slice(0,7),b=mondayKey(c.date);mo[a]=(mo[a]||0)+k;wk[b]=(wk[b]||0)+k}prev=c.odo}});
+ const mo={},wk={};let prev=null,first=null,last=null,tot=0,fn=0,fd0='';
+ S.charges.slice().sort(cmp).forEach((c,ix)=>{if(c.odo>0){if(first==null){first=c.odo;fn=ix+1;fd0=c.date}last=c.odo;if(prev!=null&&c.odo>prev){const k=c.odo-prev;tot+=k;const a=c.date.slice(0,7),b=mondayKey(c.date);mo[a]=(mo[a]||0)+k;wk[b]=(wk[b]||0)+k}prev=c.odo}});
  if(!tot){$('kmbox').innerHTML='<div class="msg">Aún no hay kilómetros: apunta la distancia en dos cargas.</div>';return}
  const cs=consumo(),cmo={},cwk={};let ck=0,ckm=0;
  cs.forEach(q=>{ck+=q.kwh;ckm+=q.km;const a=q.date.slice(0,7),b=mondayKey(q.date);cmo[a]=cmo[a]||{k:0,m:0};cmo[a].k+=q.kwh;cmo[a].m+=q.km;cwk[b]=cwk[b]||{k:0,m:0};cwk[b].k+=q.kwh;cwk[b].m+=q.km});
@@ -459,9 +472,33 @@ function renderKm(){
  let c1='';
  if(ckm>0)c1='<div class="item"><div><span class="t">Consumo medio entre cargas</span><small>'+n1(ck)+' kWh en '+fkm(ckm)+' km (batería de '+n1(cap)+' kWh)</small></div><div class="num cons">'+n1(ck/ckm*100)+' kWh/100 km</div></div>'+'<div class="item"><div><span class="t">Última carga ('+fd(lp.date)+')</span><small>'+Math.round(lp.pc)+'% de batería · '+fkm(lp.km)+' km'+(lp.flag?' · poco fiable':'')+'</small></div><div class="num cons">'+n1(lp.k100)+' kWh/100 km</div></div>';
  else c1='<div class="msg">Para ver el consumo apunta en las cargas el % de batería de inicio y fin, y la distancia.</div>';
- $('kmbox').innerHTML=h('Kilómetros')+'<div class="item"><div><span class="t">Total recorrido</span><small>Del '+fkm(first)+' al '+fkm(last)+' km</small></div><div class="num">'+fkm(tot)+' km</div></div>'+c1+h('Por mes')+Object.keys(mo).sort().reverse().map(x=>row(new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}),mo[x],cmo[x])).join('')+h('Por semanas')+Object.keys(wk).sort().reverse().map(x=>row('Semana del '+fd(x),wk[x],cwk[x])).join('');
+ const sd=d=>{const q=d.split('-');return q[2]+'/'+q[1]+'/'+q[0].slice(2)};
+ $('kmbox').innerHTML='<div class="kmh">Kilómetros</div>'+'<div class="item"><div><span class="t">Total recorrido</span><small>Estadísticas desde la carga #'+fn+' del '+sd(fd0)+'</small></div><div class="num">'+fkm(tot)+' km</div></div>'+c1+h('Por mes')+Object.keys(mo).sort().reverse().map(x=>row(new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}),mo[x],cmo[x])).join('')+h('Por semanas')+Object.keys(wk).sort().reverse().map(x=>row('Semana del '+fd(x),wk[x],cwk[x])).join('');
 }
-function renderAll(){renderList();renderSum();renderKm();updMiss()}
+function f3(v){return v.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3})}
+function durMin(c){if(!c.start||!c.end)return 0;const a=c.start.split(':'),b=c.end.split(':');let m=(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]);if(m<=0)m+=1440;return m}
+function renderDg(){
+ const f=$('sf').value,m=$('dg').value,av=avg(),g={};
+ S.charges.slice().sort(cmp).forEach(c=>{
+  if(f==='p'&&!(c.type==='own'&&!isEnt(c)))return;if(f==='o'&&!(c.type==='ext'&&!isEnt(c)))return;if(f==='e'&&!isEnt(c))return;
+  const key=m==='t'?'t':m==='m'?c.date.slice(0,7):m==='y'?c.date.slice(0,4):mondayKey(c.date);
+  const o=g[key]||(g[key]={n:0,min:0,wall:0,epw:0,en:0,ls:0,pj:0,bs:0,sub:0,ie:0,iva:0,tot:0,next:0,nextn:0,miss:0});
+  o.n++;o.min+=durMin(c);
+  const r=calc(c,av);
+  if(c.type==='ext'){if(r.miss)o.miss++;else{o.next+=r.cost;o.nextn++}return}
+  if(r.miss){o.miss++;return}
+  const d=r.det;o.wall+=r.wall;o.epw+=r.ep*r.wall;o.en+=d.en;o.ls+=d.ls;o.pj+=d.pj;o.bs+=d.bs;o.sub+=d.sub;o.ie+=d.ie;o.iva+=d.iva;o.tot+=r.cost});
+ const row=(l,v,b)=>'<div class="dgr"><span>'+l+'</span><b'+(b?' class="dgt"':'')+'>'+v+'</b></div>';
+ const lab=x=>m==='t'?'Total':m==='m'?new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}):m==='y'?x:'Semana del '+fd(x);
+ const ks=Object.keys(g).sort().reverse();
+ $('dgbox').innerHTML=ks.map(k=>{const o=g[k],h=Math.floor(o.min/60);
+  return '<div class="it"><span class="tt k-dg">'+lab(k)+' · '+o.n+(o.n===1?' carga':' cargas')+'</span>'
+   +row('Horas de carga',h+'h '+pad(Math.round(o.min%60))+'m')
+   +(o.wall>0?row('Energía de la red',kw(o.wall))+row('Precio medio de la luz',f3(o.epw/o.wall)+' €/kWh')+row('Energía',eur(o.en))+row('Pérdida energética',eur(o.ls))+(o.pj>0.004?row('Peajes',eur(o.pj)):'')+row('Bono social',eur(o.bs))+row('Sin impuestos',eur(o.sub))+row('Impuesto eléctrico',eur(o.ie))+row('IVA',eur(o.iva))+row('Total con impuestos',eur(o.tot),1)+row('Precio medio con todos los cargos',f3(o.tot/o.wall)+' €/kWh',1):'')
+   +(o.nextn>0?row('Cargas externas pagadas',eur(o.next)+' ('+o.nextn+')'):'')
+   +(o.miss?'<div class="msg">'+o.miss+(o.miss===1?' carga sin precio no incluida':' cargas sin precio no incluidas')+'</div>':'')+'</div>'}).join('')||'<div class="msg">Sin datos.</div>';
+}
+function renderAll(){renderList();renderSum();renderKm();renderDg();updMiss()}
 /* ---- copia / Excel ---- */
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function csv(){
@@ -519,7 +556,8 @@ $('list').addEventListener('click',e=>{
  }
 });
 $('sm').addEventListener('change',renderSum);
-$('sf').addEventListener('change',renderSum);
+$('sf').addEventListener('change',()=>{renderSum();renderDg()});
+$('dg').addEventListener('change',renderDg);
 $('bx').addEventListener('click',()=>dl('coste-carga-'+today+'.json',JSON.stringify(S,null,1),'application/json'));
 $('bxl').addEventListener('click',()=>dl('coste-carga-'+today+'.csv',csv(),'text/csv;charset=utf-8'));
 function importText(t){
