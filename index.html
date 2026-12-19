@@ -186,6 +186,18 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <section>
 <h2>4. Resumen y ahorro</h2>
 <div class="row">
+<div><label for="sd0">Desde</label><input id="sd0" type="date"></div>
+<div><label for="sd1">Hasta</label><input id="sd1" type="date"></div>
+</div>
+<div class="row">
+<button type="button" class="mini ghost" data-r="m">Este mes</button>
+<button type="button" class="mini ghost" data-r="p">Mes pasado</button>
+<button type="button" class="mini ghost" data-r="30">30 días</button>
+<button type="button" class="mini ghost" data-r="y">Este año</button>
+<button type="button" class="mini ghost" data-r="">Todo</button>
+</div>
+<div id="stat"></div>
+<div class="row">
 <div>
 <label for="sm">Ver por</label>
 <select id="sm"><option value="m">Meses</option><option value="w">Semanas</option><option value="y">Años</option></select>
@@ -436,14 +448,23 @@ function renderList(){
 function fkm(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
 function isEnt(c){return /entrena|prima/i.test(c.place||'')}
 function mondayKey(s){const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return dstr(d)}
+function inRange(d){const a=$('sd0').value,b=$('sd1').value;return(!a||d>=a)&&(!b||d<=b)}
+function setRange(r){const n=new Date(),y=n.getFullYear(),mo=n.getMonth();let a='',b='';
+ if(r==='m'){a=dstr(new Date(y,mo,1));b=dstr(new Date(y,mo+1,0))}
+ else if(r==='p'){a=dstr(new Date(y,mo-1,1));b=dstr(new Date(y,mo,0))}
+ else if(r==='30'){b=dstr(n);a=dstr(new Date(y,mo,n.getDate()-29))}
+ else if(r==='y'){a=y+'-01-01';b=y+'-12-31'}
+ $('sd0').value=a;$('sd1').value=b;renderSum();renderDg()}
 function renderSum(){
  const f=$('sf').value,m=$('sm').value,av=avg(),k=S.cfg,all=S.charges.slice().sort(cmp),km={};let prev=null;
  all.forEach(c=>{if(c.odo>0){if(prev!=null&&c.odo>prev)km[c.id]=c.odo-prev;prev=c.odo}});
- const g={},t={n:0,kwh:0,cost:0,km:0,miss:0,ck:0};let seen=false;
+ const g={},t={n:0,kwh:0,cost:0,km:0,miss:0,ck:0};let seen=false,kok=0,dmin='',dmax='',cmax=null,cmin=null;
  all.forEach(c=>{
   const af=seen;if(c.odo>0)seen=true;
+  if(!inRange(c.date))return;
   if(f==='p'&&!(c.type==='own'&&!isEnt(c)))return;if(f==='o'&&!(c.type==='ext'&&!isEnt(c)))return;if(f==='e'&&!isEnt(c))return;
   const r=calc(c,av),key=m==='m'?c.date.slice(0,7):m==='y'?c.date.slice(0,4):mondayKey(c.date),o=g[key]||(g[key]={n:0,kwh:0,cost:0,km:0,miss:0,ck:0});
+  if(!dmin||c.date<dmin)dmin=c.date;if(!dmax||c.date>dmax)dmax=c.date;if(!r.miss){kok+=c.kwh;if(!cmax||r.cost>cmax.v)cmax={v:r.cost,d:c.date};if(!cmin||r.cost<cmin.v)cmin={v:r.cost,d:c.date}}
   [o,t].forEach(x=>{x.n++;x.kwh+=c.kwh;x.km+=km[c.id]||0;if(r.miss)x.miss++;else{x.cost+=r.cost;if(af)x.ck+=r.cost}});
  });
  const row=(lab,o)=>{
@@ -452,6 +473,14 @@ function renderSum(){
   return '<div class="item"><div><span class="t">'+lab+'</span><small>'+s+'</small></div><div class="num">'+eur(o.cost)+'</div></div>';
  };
  const keys=Object.keys(g).sort().reverse();
+ {const a=$('sd0').value||dmin,b=$('sd1').value||dmax,days=a&&b?Math.max(1,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)+1):0,L=[];
+  if(t.n){L.push(['Periodo',a?fd(a)+' – '+fd(b):'—']);L.push(['Cargas',t.n]);L.push(['Energía',kw(t.kwh)]);L.push(['Gasto',eur(t.cost)]);
+   if(kok>0)L.push(['Precio medio',(t.cost/kok).toFixed(3).replace('.',',')+' €/kWh']);
+   if(days>0)L.push(['Gasto por día',eur(t.cost/days)]);
+   if(t.km>0&&t.ck>0)L.push(['Coste por 100 km',eur(t.ck/t.km*100)]);
+   if(cmax)L.push(['Carga más cara',eur(cmax.v)+' ('+fd(cmax.d)+')']);
+   if(cmin&&cmin!==cmax)L.push(['Carga más barata',eur(cmin.v)+' ('+fd(cmin.d)+')'])}
+  $('stat').innerHTML=L.length?L.map(x=>'<div class="item"><div><span class="t">'+x[0]+'</span></div><div class="num">'+x[1]+'</div></div>').join(''):''}
  $('sum').innerHTML=keys.length?'<div class="big">'+eur(t.cost)+'</div><div class="msg">Total'+(t.miss?' (sin contar '+t.miss+' sin precio/importe)':'')+'</div>'+keys.map(x=>row(m==='m'?new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}):m==='y'?x:'Semana del '+fd(x),g[x])).join(''):'<div class="msg">Sin datos todavía.</div>';
 }
 function missingDays(){const r=new Set();S.charges.forEach(c=>{if(c.type!=='own'||!c.start||!c.end)return;const s=new Date(c.date+'T'+c.start+':00');let e=new Date(c.date+'T'+c.end+':00');if(isNaN(s)||isNaN(e))return;if(e<=s)e=new Date(e.getTime()+864e5);let x=new Date(s);while(x<e){const k=dstr(x);if(!S.prices[k])r.add(k);x=new Date(x.getFullYear(),x.getMonth(),x.getDate(),x.getHours()+1)}});return[...r].sort()}
@@ -483,6 +512,7 @@ function durMin(c){if(!c.start||!c.end)return 0;const a=c.start.split(':'),b=c.e
 function renderDg(){
  const f=$('sf').value,m=$('dg').value,av=avg(),g={};
  S.charges.slice().sort(cmp).forEach(c=>{
+  if(!inRange(c.date))return;
   if(f==='p'&&!(c.type==='own'&&!isEnt(c)))return;if(f==='o'&&!(c.type==='ext'&&!isEnt(c)))return;if(f==='e'&&!isEnt(c))return;
   const key=m==='t'?'t':m==='m'?c.date.slice(0,7):m==='y'?c.date.slice(0,4):mondayKey(c.date);
   const o=g[key]||(g[key]={n:0,min:0,wall:0,epw:0,en:0,ls:0,pj:0,bs:0,sub:0,ie:0,iva:0,tot:0,next:0,nextn:0,miss:0});
@@ -559,6 +589,8 @@ $('list').addEventListener('click',e=>{
  }
 });
 $('sm').addEventListener('change',renderSum);
+['sd0','sd1'].forEach(i=>$(i).addEventListener('change',()=>{renderSum();renderDg()}));
+document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>setRange(b.dataset.r)));
 $('sf').addEventListener('change',()=>{renderSum();renderDg()});
 $('dg').addEventListener('change',renderDg);
 $('bx').addEventListener('click',()=>dl('coste-carga-'+today+'.json',JSON.stringify(S,null,1),'application/json'));
