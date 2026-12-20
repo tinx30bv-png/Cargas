@@ -132,6 +132,9 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <div><label for="cs">Hora de inicio</label><input id="cs" type="time"></div>
 <div><label for="ce">Hora de fin</label><input id="ce" type="time"></div>
 </div>
+<div id="cparts"></div>
+<div class="row"><button type="button" class="mini ghost" id="cpAdd">+ Añadir otro horario</button></div>
+<div class="msg" id="ctot"></div>
 <label for="cl">Dónde cargas</label>
 <select id="cl"></select>
 <div class="row" style="margin-top:8px">
@@ -299,11 +302,18 @@ function msg(el,t,c){el.textContent=t;el.className='msg'+(c?' '+c:'')}
 function norm(r){return{cfg:Object.assign({},DEF.cfg,r.cfg||{}),places:Array.isArray(r.places)&&r.places.length?r.places:DEF.places.slice(),prices:r.prices&&typeof r.prices==='object'?r.prices:{},charges:Array.isArray(r.charges)?r.charges:[],notes:typeof r.notes==='string'?r.notes:'',m:r.m||0}}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&typeof r==='object')return norm(r)}catch(e){}fromSeed=true;return norm(SEED)}
 let fromSeed=false;
-let S=load(),editId=null,editX=null,warned=false,cwOn=false;
+let S=load(),editId=null,editX=null,warned=false,cwOn=false,xparts=[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;msg($('bm'),'Este navegador no deja guardar datos: usa «Descargar copia».','err')}}}
 function period(d){const h=d.getHours(),w=d.getDay();if(w===0||w===6||FEST.has(dstr(d))||h<8)return 3;if((h>=10&&h<14)||(h>=18&&h<22))return 1;return 2}
 function avg(){const r=[];for(let h=0;h<24;h++){let s=0,n=0;for(const k in S.prices){const v=S.prices[k][h];if(typeof v==='number'){s+=v;n++}}r.push(n?s/n:null)}return r}
 function calc(c,av){
+ if(c.type==='ext'||!c.parts||c.parts.length<2)return calc1(c,av);
+ let cost=0,wall=0,est=false,miss=false,ep=0;const det={en:0,ls:0,pj:0,bs:0,sub:0,ie:0,iva:0};
+ c.parts.forEach(p=>{const r=calc1(Object.assign({},c,{date:p.date||c.date,start:p.start,end:p.end,kwh:p.kwh,parts:null}),av);wall+=r.wall;est=est||r.est;if(r.miss)miss=true;else{cost+=r.cost;ep+=r.ep*r.wall;for(const k in det)det[k]+=r.det[k]}});
+ if(miss)return{cost:null,miss:true,est,wall};
+ return{cost,miss:false,est,wall,ep:wall?ep/wall:0,det};
+}
+function calc1(c,av){
  if(c.type==='ext')return{cost:c.amount==null?null:c.amount,miss:c.amount==null,est:false,wall:c.kwh};
  const k=S.cfg,wall=c.cw?c.kwh:c.kwh*(1+k.ls/100),batt=c.cw?c.kwh/(1+k.ls/100):c.kwh;
  const s=new Date(c.date+'T'+c.start+':00');let e=new Date(c.date+'T'+c.end+':00');
@@ -365,10 +375,22 @@ function renderPlaces(sel){
  $('cl').innerHTML=S.places.map(p=>'<option>'+esc(p)+'</option>').join('');
  if(sel&&S.places.includes(sel))$('cl').value=sel;
 }
-function resetOwn(){editId=null;$('chTitle').textContent='2. Apuntar una carga';$('cb').textContent='Calcular y guardar';$('cCancel').hidden=true;['ck','cs','ce','co','cs0','cs1'].forEach(i=>$(i).value='');setCw(false)}
+function renderParts(){
+ $('cparts').innerHTML=xparts.map((p,i)=>'<div class="row part"><div><label>Día</label><input type="date" data-i="'+i+'" data-f="date" value="'+(p.date||'')+'"></div><div><label>Inicio</label><input type="time" data-i="'+i+'" data-f="start" value="'+(p.start||'')+'"></div><div><label>Fin</label><input type="time" data-i="'+i+'" data-f="end" value="'+(p.end||'')+'"></div><div><label>kWh</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="kwh" value="'+(p.kwh||'')+'"></div><button type="button" class="mini ghost danger" data-del="'+i+'">✕</button></div>').join('');
+ upTot();
+}
+function upTot(){const t=(num($('ck').value)||0)+xparts.reduce((a,p)=>a+(num(p.kwh)||0),0);$('ctot').textContent=xparts.length?'Total de la carga: '+kw(t)+' en '+(xparts.length+1)+' horarios':''}
+function resetOwn(){xparts=[];renderParts();editId=null;$('chTitle').textContent='2. Apuntar una carga';$('cb').textContent='Calcular y guardar';$('cCancel').hidden=true;['ck','cs','ce','co','cs0','cs1'].forEach(i=>$(i).value='');setCw(false)}
 function resetExt(){editX=null;$('exTitle').textContent='Carga externa';$('xb').textContent='Guardar carga externa';$('xCancel').hidden=true;['xp','xk','xs','xe','xi','xo','xs0','xs1'].forEach(i=>$(i).value='')}
 function saveOwn(){
  const c={id:editId||Date.now().toString(36),type:'own',date:$('cd').value,kwh:num($('ck').value),start:$('cs').value,end:$('ce').value,place:$('cl').value,odo:num($('co').value)||null,s0:pct($('cs0').value),s1:pct($('cs1').value),cw:cwOn};
+ if(xparts.length){
+  const f0={date:c.date,start:c.start,end:c.end,kwh:c.kwh};
+  const ex=xparts.map(p=>({date:p.date||c.date,start:p.start,end:p.end,kwh:num(p.kwh)||0}));
+  if(!c.date||!c.start||!c.end||!(c.kwh>0)||ex.some(p=>!p.start||!p.end||!(p.kwh>0))){msg($('cm'),'Completa día, horas y kWh en cada horario.','err');return}
+  const ps=[f0].concat(ex).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  c.parts=ps;c.kwh=ps.reduce((a,p)=>a+p.kwh,0);c.date=ps[0].date;c.start=ps[0].start;c.end=ps[ps.length-1].end;
+ }
  if(!c.date||!c.start||!c.end||!(c.kwh>0)){msg($('cm'),'Completa día, horas y kWh (mayor que 0).','err');return}
  if(editId){const o=S.charges.find(x=>x.id===editId);if(o&&o.v2c!=null)c.v2c=o.v2c}
  if(editId)S.charges=S.charges.map(x=>x.id===editId?c:x);else S.charges.push(c);
@@ -389,7 +411,7 @@ function renameEnt(){const o='Casa prima (Entrena)',n='Casa de Entrena';S.places
 function fillPrices(){for(const k in SEED.prices){const n=SEED.prices[k],o=S.prices[k];let up=false;if(!Array.isArray(o)||o.length!==24)up=true;else if(o.every(v=>v===o[0])&&!n.every(v=>v===n[0]))up=true;else if(o.every(v=>dec(v)<=2)&&n.some(v=>dec(v)>=3))up=true;if(up)S.prices[k]=n.slice()}}
 function fillPct(){const m={};SEED.charges.forEach(c=>{if(c.s0!=null&&c.s1!=null)m[c.id]=c});S.charges.forEach(c=>{const o=m[c.id];if(o&&c.s0==null&&c.s1==null){c.s0=o.s0;c.s1=o.s1}})}
 function pct(v){v=String(v).trim();if(v==='')return null;const n=num(v);return n>=0&&n<=100?n:null}
-function dur(c){if(!c.start||!c.end)return'';const a=c.start.split(':'),b=c.end.split(':');let m=(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]);if(m<=0)m+=1440;return Math.floor(m/60)+'h '+pad(m%60)+'m'}
+function dur(c){if(c.parts&&c.parts.length>1){const m=durMin(c);return Math.floor(m/60)+'h '+pad(m%60)+'m'}if(!c.start||!c.end)return'';const a=c.start.split(':'),b=c.end.split(':');let m=(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]);if(m<=0)m+=1440;return Math.floor(m/60)+'h '+pad(m%60)+'m'}
 function n1(v){return v.toLocaleString('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1})}
 function battKwh(c){return c.type==='ext'?c.kwh:(c.cw?c.kwh/(1+S.cfg.ls/100):c.kwh)}
 function sessions(){
@@ -437,6 +459,7 @@ function renderList(){
   let rows='';
   if(!ext){
    rows+='<small>'+jn([c.cw?'Pérdidas incluidas':'Red: '+kw(r.wall),r.est?'precio estimado':''])+'</small>';
+   if(c.parts&&c.parts.length>1)rows+='<small>'+jn(c.parts.map(p=>(p.date!==c.date?fd(p.date)+' ':'')+p.start+'–'+p.end+' · '+kw(p.kwh)))+'</small>';
    if(!r.miss){const d=r.det;
     rows+='<small>'+jn(['Precio medio '+f3(r.ep)+' €/kWh','Energía '+eur(d.en),d.ls>0.004?'Pérdida energética '+eur(d.ls):'',d.pj>0.004?'Peajes '+eur(d.pj):'',d.bs>0.004?'Bono social '+eur(d.bs):'','Sin impuestos '+eur(d.sub)])+'</small>';
     rows+='<small>'+jn(['Impuesto eléctrico '+eur(d.ie),'IVA '+eur(d.iva),'Con impuestos '+eur(r.cost)+' ('+f3(r.cost/r.wall)+' €/kWh)'])+'</small>'}
@@ -483,7 +506,7 @@ function renderSum(){
   $('stat').innerHTML=L.length?L.map(x=>'<div class="item"><div><span class="t">'+x[0]+'</span></div><div class="num">'+x[1]+'</div></div>').join(''):''}
  $('sum').innerHTML=keys.length?'<div class="big">'+eur(t.cost)+'</div><div class="msg">Total'+(t.miss?' (sin contar '+t.miss+' sin precio/importe)':'')+'</div>'+keys.map(x=>row(m==='m'?new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}):m==='y'?x:'Semana del '+fd(x),g[x])).join(''):'<div class="msg">Sin datos todavía.</div>';
 }
-function missingDays(){const r=new Set();S.charges.forEach(c=>{if(c.type!=='own'||!c.start||!c.end)return;const s=new Date(c.date+'T'+c.start+':00');let e=new Date(c.date+'T'+c.end+':00');if(isNaN(s)||isNaN(e))return;if(e<=s)e=new Date(e.getTime()+864e5);let x=new Date(s);while(x<e){const k=dstr(x);if(!S.prices[k])r.add(k);x=new Date(x.getFullYear(),x.getMonth(),x.getDate(),x.getHours()+1)}});return[...r].sort()}
+function missingDays(){const r=new Set();S.charges.forEach(c0=>{if(c0.type!=='own')return;(c0.parts&&c0.parts.length>1?c0.parts.map(p=>({date:p.date||c0.date,start:p.start,end:p.end})):[c0]).forEach(c=>{if(!c.start||!c.end)return;const s=new Date(c.date+'T'+c.start+':00');let e=new Date(c.date+'T'+c.end+':00');if(isNaN(s)||isNaN(e))return;if(e<=s)e=new Date(e.getTime()+864e5);let x=new Date(s);while(x<e){const k=dstr(x);if(!S.prices[k])r.add(k);x=new Date(x.getFullYear(),x.getMonth(),x.getDate(),x.getHours()+1)}})});return[...r].sort()}
 function updMiss(){const n=missingDays().length,b=$('pmiss');b.hidden=n===0;b.textContent='Descargar los '+n+(n===1?' día sin precio':' días sin precio')}
 async function reeDay(d){const r=await fetch('https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real?start_date='+d+'T00:00&end_date='+d+'T23:59&time_trunc=hour');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json(),it=(j.included||[]).find(x=>/pvpc/i.test((x.attributes&&x.attributes.title)||'')),a=new Array(24).fill(null);((it&&it.attributes.values)||[]).forEach(v=>{const h=parseInt(String(v.datetime).slice(11,13),10);if(h>=0&&h<24&&a[h]===null)a[h]=v.value/1000});if(a.some(x=>x===null))throw new Error('incompleto');return a}
 async function bulkRee(){const ds=missingDays();if(!ds.length)return;const b=$('pmiss');b.disabled=true;let ok=0;const bad=[];
@@ -508,7 +531,7 @@ function renderKm(){
  $('kmbox').innerHTML='<div class="kmh">Kilómetros</div>'+'<div class="item"><div><span class="t">Total recorrido</span><small>Estadísticas desde la carga #'+fn+' del '+sd(fd0)+'</small></div><div class="num">'+fkm(tot)+' km</div></div>'+c1+h('Por mes')+Object.keys(mo).sort().reverse().map(x=>row(new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}),mo[x],cmo[x])).join('')+h('Por semanas')+Object.keys(wk).sort().reverse().map(x=>row('Semana del '+fd(x),wk[x],cwk[x])).join('');
 }
 function f3(v){return v.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3})}
-function durMin(c){if(!c.start||!c.end)return 0;const a=c.start.split(':'),b=c.end.split(':');let m=(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]);if(m<=0)m+=1440;return m}
+function durMin(c){if(c.parts&&c.parts.length>1)return c.parts.reduce((a,p)=>a+durMin(p),0);if(!c.start||!c.end)return 0;const a=c.start.split(':'),b=c.end.split(':');let m=(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]);if(m<=0)m+=1440;return m}
 function renderDg(){
  const f=$('sf').value,m=$('dg').value,av=avg(),g={};
  S.charges.slice().sort(cmp).forEach(c=>{
@@ -568,6 +591,10 @@ function addPlace(){const x=$('newPlaceTxt'),t=x.value.trim();if(!t){x.focus();r
 $('addPlaceBtn').addEventListener('click',addPlace);
 $('newPlaceTxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPlace()}});
 $('cb').addEventListener('click',saveOwn);
+$('cpAdd').addEventListener('click',()=>{xparts.push({date:$('cd').value,start:'',end:'',kwh:''});renderParts()});
+$('ck').addEventListener('input',upTot);
+$('cparts').addEventListener('input',e=>{const t=e.target;if(t.dataset.f){xparts[+t.dataset.i][t.dataset.f]=t.value;upTot()}});
+$('cparts').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){xparts.splice(+d,1);renderParts()}});
 $('cwb').addEventListener('click',()=>setCw(!cwOn));
 $('cl').addEventListener('change',()=>{if(/v2c/i.test($('cl').value))setCw(true)});
 $('cCancel').addEventListener('click',()=>{resetOwn();msg($('cm'),'')});
@@ -584,7 +611,7 @@ $('list').addEventListener('click',e=>{
  }else{
   editId=c.id;$('chTitle').textContent='2. Editar carga';$('cb').textContent='Guardar cambios';$('cCancel').hidden=false;
   if(!S.places.includes(c.place)){S.places.push(c.place);save()}
-  renderPlaces(c.place);$('cd').value=c.date;$('ck').value=c.kwh;$('cs').value=c.start;$('ce').value=c.end;$('co').value=c.odo||'';$('cs0').value=c.s0==null?'':c.s0;$('cs1').value=c.s1==null?'':c.s1;setCw(c.cw);
+  renderPlaces(c.place);{const q=c.parts&&c.parts.length>1?c.parts[0]:c;$('cd').value=q.date;$('ck').value=q.kwh;$('cs').value=q.start;$('ce').value=q.end;xparts=c.parts&&c.parts.length>1?c.parts.slice(1).map(p=>Object.assign({},p)):[];renderParts()}$('co').value=c.odo||'';$('cs0').value=c.s0==null?'':c.s0;$('cs1').value=c.s1==null?'':c.s1;setCw(c.cw);
   $('secCharge').scrollIntoView({behavior:'smooth'});
  }
 });
