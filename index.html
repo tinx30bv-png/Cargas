@@ -131,6 +131,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <div class="row">
 <div><label for="cs">Hora de inicio</label><input id="cs" type="time"></div>
 <div><label for="ce">Hora de fin</label><input id="ce" type="time"></div>
+<div><label for="cv2">Importe cargador</label><div class="suf" data-s="€"><input id="cv2" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
 </div>
 <div id="cparts"></div>
 <div class="row"><button type="button" class="mini ghost" id="cpAdd">+ Añadir otro horario</button></div>
@@ -376,23 +377,25 @@ function renderPlaces(sel){
  if(sel&&S.places.includes(sel))$('cl').value=sel;
 }
 function renderParts(){
- $('cparts').innerHTML=xparts.map((p,i)=>'<div class="row part"><div><label>Día</label><input type="date" data-i="'+i+'" data-f="date" value="'+(p.date||'')+'"></div><div><label>Inicio</label><input type="time" data-i="'+i+'" data-f="start" value="'+(p.start||'')+'"></div><div><label>Fin</label><input type="time" data-i="'+i+'" data-f="end" value="'+(p.end||'')+'"></div><div><label>kWh</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="kwh" value="'+(p.kwh||'')+'"></div><button type="button" class="mini ghost danger" data-del="'+i+'">✕</button></div>').join('');
+ $('cparts').innerHTML=xparts.map((p,i)=>'<div class="row part"><div><label>Día</label><input type="date" data-i="'+i+'" data-f="date" value="'+(p.date||'')+'"></div><div><label>Inicio</label><input type="time" data-i="'+i+'" data-f="start" value="'+(p.start||'')+'"></div><div><label>Fin</label><input type="time" data-i="'+i+'" data-f="end" value="'+(p.end||'')+'"></div><div><label>kWh</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="kwh" value="'+(p.kwh||'')+'"></div><div><label>€ cargador</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="v2c" value="'+(p.v2c==null?'':p.v2c)+'"></div><button type="button" class="mini ghost danger" data-del="'+i+'">✕</button></div>').join('');
  upTot();
 }
-function upTot(){const t=(num($('ck').value)||0)+xparts.reduce((a,p)=>a+(num(p.kwh)||0),0);$('ctot').textContent=xparts.length?'Total de la carga: '+kw(t)+' en '+(xparts.length+1)+' horarios':''}
-function resetOwn(){xparts=[];renderParts();editId=null;$('chTitle').textContent='2. Apuntar una carga';$('cb').textContent='Calcular y guardar';$('cCancel').hidden=true;['ck','cs','ce','co','cs0','cs1'].forEach(i=>$(i).value='');setCw(false)}
+function upTot(){const t=(num($('ck').value)||0)+xparts.reduce((a,p)=>a+(num(p.kwh)||0),0),v=[$('cv2').value].concat(xparts.map(p=>p.v2c)).filter(x=>x!=null&&x!=='').reduce((a,x)=>a+(num(x)||0),0);$('ctot').textContent=xparts.length?'Total de la carga: '+kw(t)+' en '+(xparts.length+1)+' horarios'+(v>0?' · importe del cargador '+eur(v):''):''}
+function resetOwn(){xparts=[];renderParts();editId=null;$('chTitle').textContent='2. Apuntar una carga';$('cb').textContent='Calcular y guardar';$('cCancel').hidden=true;['ck','cs','ce','cv2','co','cs0','cs1'].forEach(i=>$(i).value='');setCw(false)}
 function resetExt(){editX=null;$('exTitle').textContent='Carga externa';$('xb').textContent='Guardar carga externa';$('xCancel').hidden=true;['xp','xk','xs','xe','xi','xo','xs0','xs1'].forEach(i=>$(i).value='')}
 function saveOwn(){
  const c={id:editId||Date.now().toString(36),type:'own',date:$('cd').value,kwh:num($('ck').value),start:$('cs').value,end:$('ce').value,place:$('cl').value,odo:num($('co').value)||null,s0:pct($('cs0').value),s1:pct($('cs1').value),cw:cwOn};
  if(xparts.length){
-  const f0={date:c.date,start:c.start,end:c.end,kwh:c.kwh};
-  const ex=xparts.map(p=>({date:p.date||c.date,start:p.start,end:p.end,kwh:num(p.kwh)||0}));
+  const vv=x=>x==null||String(x).trim()===''?null:num(x);
+  const f0={date:c.date,start:c.start,end:c.end,kwh:c.kwh,v2c:vv($('cv2').value)};
+  const ex=xparts.map(p=>({date:p.date||c.date,start:p.start,end:p.end,kwh:num(p.kwh)||0,v2c:vv(p.v2c)}));
   if(!c.date||!c.start||!c.end||!(c.kwh>0)||ex.some(p=>!p.start||!p.end||!(p.kwh>0))){msg($('cm'),'Completa día, horas y kWh en cada horario.','err');return}
   const ps=[f0].concat(ex).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  c.parts=ps;c.kwh=ps.reduce((a,p)=>a+p.kwh,0);c.date=ps[0].date;c.start=ps[0].start;c.end=ps[ps.length-1].end;
+  c.parts=ps;c.kwh=ps.reduce((a,p)=>a+p.kwh,0);{const vs=ps.filter(p=>p.v2c!=null);if(vs.length)c.v2c=+vs.reduce((a,p)=>a+p.v2c,0).toFixed(2)}c.date=ps[0].date;c.start=ps[0].start;c.end=ps[ps.length-1].end;
  }
  if(!c.date||!c.start||!c.end||!(c.kwh>0)){msg($('cm'),'Completa día, horas y kWh (mayor que 0).','err');return}
- if(editId){const o=S.charges.find(x=>x.id===editId);if(o&&o.v2c!=null)c.v2c=o.v2c}
+ if(!c.parts&&$('cv2').value.trim()!=='')c.v2c=num($('cv2').value);
+ if(editId){const o=S.charges.find(x=>x.id===editId);if(o&&o.v2c!=null&&c.v2c==null)c.v2c=o.v2c}
  if(editId)S.charges=S.charges.map(x=>x.id===editId?c:x);else S.charges.push(c);
  save();const r=calc(c,avg());
  msg($('cm'),r.miss?'Guardada, pero no hay precios para esas horas.':'Guardada: '+eur(r.cost)+(r.est?' (precio estimado)':''),r.miss?'err':'ok');
@@ -459,7 +462,7 @@ function renderList(){
   let rows='';
   if(!ext){
    rows+='<small>'+jn([c.cw?'Pérdidas incluidas':'Red: '+kw(r.wall),r.est?'precio estimado':''])+'</small>';
-   if(c.parts&&c.parts.length>1)rows+='<small>'+jn(c.parts.map(p=>(p.date!==c.date?fd(p.date)+' ':'')+p.start+'–'+p.end+' · '+kw(p.kwh)))+'</small>';
+   if(c.parts&&c.parts.length>1)rows+='<small>'+jn(c.parts.map(p=>(p.date!==c.date?fd(p.date)+' ':'')+p.start+'–'+p.end+' · '+kw(p.kwh)+(p.v2c!=null?' · cargador '+eur(p.v2c):'')))+'</small>';
    if(!r.miss){const d=r.det;
     rows+='<small>'+jn(['Precio medio '+f3(r.ep)+' €/kWh','Energía '+eur(d.en),d.ls>0.004?'Pérdida energética '+eur(d.ls):'',d.pj>0.004?'Peajes '+eur(d.pj):'',d.bs>0.004?'Bono social '+eur(d.bs):'','Sin impuestos '+eur(d.sub)])+'</small>';
     rows+='<small>'+jn(['Impuesto eléctrico '+eur(d.ie),'IVA '+eur(d.iva),'Con impuestos '+eur(r.cost)+' ('+f3(r.cost/r.wall)+' €/kWh)'])+'</small>'}
@@ -592,7 +595,7 @@ $('addPlaceBtn').addEventListener('click',addPlace);
 $('newPlaceTxt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPlace()}});
 $('cb').addEventListener('click',saveOwn);
 $('cpAdd').addEventListener('click',()=>{xparts.push({date:$('cd').value,start:'',end:'',kwh:''});renderParts()});
-$('ck').addEventListener('input',upTot);
+$('ck').addEventListener('input',upTot);$('cv2').addEventListener('input',upTot);
 $('cparts').addEventListener('input',e=>{const t=e.target;if(t.dataset.f){xparts[+t.dataset.i][t.dataset.f]=t.value;upTot()}});
 $('cparts').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){xparts.splice(+d,1);renderParts()}});
 $('cwb').addEventListener('click',()=>setCw(!cwOn));
@@ -611,7 +614,7 @@ $('list').addEventListener('click',e=>{
  }else{
   editId=c.id;$('chTitle').textContent='2. Editar carga';$('cb').textContent='Guardar cambios';$('cCancel').hidden=false;
   if(!S.places.includes(c.place)){S.places.push(c.place);save()}
-  renderPlaces(c.place);{const q=c.parts&&c.parts.length>1?c.parts[0]:c;$('cd').value=q.date;$('ck').value=q.kwh;$('cs').value=q.start;$('ce').value=q.end;xparts=c.parts&&c.parts.length>1?c.parts.slice(1).map(p=>Object.assign({},p)):[];renderParts()}$('co').value=c.odo||'';$('cs0').value=c.s0==null?'':c.s0;$('cs1').value=c.s1==null?'':c.s1;setCw(c.cw);
+  renderPlaces(c.place);{const q=c.parts&&c.parts.length>1?c.parts[0]:c;$('cd').value=q.date;$('ck').value=q.kwh;$('cs').value=q.start;$('ce').value=q.end;xparts=c.parts&&c.parts.length>1?c.parts.slice(1).map(p=>Object.assign({},p)):[];$('cv2').value=q.v2c!=null?q.v2c:(c.parts&&c.v2c!=null&&!c.parts.some(p=>p.v2c!=null)?c.v2c:'');renderParts()}$('co').value=c.odo||'';$('cs0').value=c.s0==null?'':c.s0;$('cs1').value=c.s1==null?'':c.s1;setCw(c.cw);
   $('secCharge').scrollIntoView({behavior:'smooth'});
  }
 });
