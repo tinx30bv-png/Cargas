@@ -88,6 +88,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 .row.part{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;border:1px solid var(--line);border-radius:12px;padding:4px 10px 10px;margin-top:12px}
 .part>div:first-child{grid-column:1;grid-row:1}
 .part>button.mini{grid-column:2;grid-row:1;justify-self:end;align-self:end;padding:10px 16px}
+#cpAdd{margin-top:10px}
 </style>
 </head>
 <body>
@@ -134,7 +135,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <div class="row">
 <div><label for="cs">Hora de inicio</label><input id="cs" type="time"></div>
 <div><label for="ce">Hora de fin</label><input id="ce" type="time"></div>
-<div><label for="cv2">Importe cargador</label><div class="suf" data-s="€"><input id="cv2" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
+<div><label for="cv2">Cargador €</label><div class="suf" data-s="€"><input id="cv2" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
 </div>
 <div id="cparts"></div>
 <div class="row"><button type="button" class="mini ghost" id="cpAdd">+ Añadir otro horario</button></div>
@@ -380,7 +381,7 @@ function renderPlaces(sel){
  if(sel&&S.places.includes(sel))$('cl').value=sel;
 }
 function renderParts(){
- $('cparts').innerHTML=xparts.map((p,i)=>'<div class="row part"><div><label>Día</label><input type="date" data-i="'+i+'" data-f="date" value="'+(p.date||'')+'"></div><div><label>Inicio</label><input type="time" data-i="'+i+'" data-f="start" value="'+(p.start||'')+'"></div><div><label>Fin</label><input type="time" data-i="'+i+'" data-f="end" value="'+(p.end||'')+'"></div><div><label>kWh</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="kwh" value="'+(p.kwh||'')+'"></div><div><label>€ cargador</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="v2c" value="'+(p.v2c==null?'':p.v2c)+'"></div><button type="button" class="mini ghost danger" data-del="'+i+'">✕</button></div>').join('');
+ $('cparts').innerHTML=xparts.map((p,i)=>'<div class="row part"><div><label>Día</label><input type="date" data-i="'+i+'" data-f="date" value="'+(p.date||'')+'"></div><div><label>Inicio</label><input type="time" data-i="'+i+'" data-f="start" value="'+(p.start||'')+'"></div><div><label>Fin</label><input type="time" data-i="'+i+'" data-f="end" value="'+(p.end||'')+'"></div><div><label>kWh</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="kwh" value="'+(p.kwh||'')+'"></div><div><label>Cargador €</label><input type="number" step="0.01" min="0" inputmode="decimal" data-i="'+i+'" data-f="v2c" value="'+(p.v2c==null?'':p.v2c)+'"></div><button type="button" class="mini ghost danger" data-del="'+i+'">✕</button></div>').join('');
  upTot();
 }
 function upTot(){const t=(num($('ck').value)||0)+xparts.reduce((a,p)=>a+(num(p.kwh)||0),0),v=[$('cv2').value].concat(xparts.map(p=>p.v2c)).filter(x=>x!=null&&x!=='').reduce((a,x)=>a+(num(x)||0),0);$('ctot').textContent=xparts.length?'Total de la carga: '+kw(t)+' en '+(xparts.length+1)+' horarios'+(v>0?' · importe del cargador '+eur(v):''):''}
