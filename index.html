@@ -426,7 +426,8 @@ function sessions(){
  const out=[];let last=null;
  S.charges.slice().sort(cmp).forEach(c=>{
   const st=new Date(c.date+'T'+(c.start||'00:00')+':00').getTime();let en=c.end?new Date(c.date+'T'+c.end+':00').getTime():st;if(c.end&&en<=st)en+=864e5;
-  if(last&&last.place===c.place&&st-last.en>=0&&st-last.en<=36e5){last.m.push(c);last.en=Math.max(last.en,en);return}
+  const od=last?last.m.map(x=>x.odo).find(v=>v>0):null;
+  if(last&&!(c.odo>0&&od>0&&c.odo!==od)&&last.place===c.place&&st-last.en>=0&&st-last.en<=36e5){last.m.push(c);last.en=Math.max(last.en,en);return}
   last={place:c.place,en,m:[c]};out.push(last)});
  return out}
 function consumo(){
