@@ -85,6 +85,9 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 .it small.kmln{color:var(--acc)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kmx{color:#c9a3ff}}
 :root[data-theme="dark"] .kmx{color:#c9a3ff}
+.row.part{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;border:1px solid var(--line);border-radius:12px;padding:4px 10px 10px;margin-top:12px}
+.part>div:first-child{grid-column:1;grid-row:1}
+.part>button.mini{grid-column:2;grid-row:1;justify-self:end;align-self:end;padding:10px 16px}
 </style>
 </head>
 <body>
@@ -453,7 +456,7 @@ function renderList(){
  $('list').innerHTML=asc.slice().reverse().map(c=>{
   const r=calc(c,av),ext=c.type==='ext',pl=esc(c.place||(ext?'Carga externa':'Casa')),kind=isEnt(c)?'k-fam':ext?'k-ext':'k-own';
   const tt=nw('#'+no[c.id]+' /')+' '+pl+' / '+nw(fd(c.date)+(c.start?' /':''))+(c.start?' '+nw(c.start+'h'+(c.end?' – '+c.end+'h':'')):'');
-  const l1=['<b class="kwr">'+kw(c.kwh)+'</b>'+(ext?'':c.cw?' en el cargador':' en batería'),dur(c),c.s0!=null&&c.s1!=null?c.s0+'% → '+c.s1+'%':c.s0!=null?'inicio '+c.s0+'%':c.s1!=null?'final '+c.s1+'%':'',c.v2c!=null?'importe del cargador '+eur(c.v2c):''];
+  const l1=['<b class="kwr">'+kw(c.kwh)+'</b>'+(ext?'':c.cw?'':' en batería'),dur(c),c.s0!=null&&c.s1!=null?c.s0+'% → '+c.s1+'%':c.s0!=null?'inicio '+c.s0+'%':c.s1!=null?'final '+c.s1+'%':'',c.v2c!=null?'importe del cargador '+eur(c.v2c):''];
   const q=cons[c.id],kc=kmc[c.id]||(q?{seg:q.km,tot:q.tot}:null),blue=[],ot=q?q.odo:c.odo;
   if(q){blue.push('<b>Consumo '+n1(q.k100)+' kWh/100 km</b>',Math.round(q.pc)+'% de batería ('+n1(q.kwh)+' kWh)');if(q.flag)blue.push('poco fiable')}
   if(kc)blue.push(fkm(kc.seg)+' km recorridos');
