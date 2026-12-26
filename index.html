@@ -89,6 +89,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 .part>div:first-child{grid-column:1;grid-row:1}
 .part>button.mini{grid-column:2;grid-row:1;justify-self:end;align-self:end;padding:10px 16px}
 #cpAdd{margin-top:10px}
+.it small .nw{white-space:normal;display:inline-block;max-width:100%}
 </style>
 </head>
 <body>
@@ -459,7 +460,7 @@ function renderList(){
   const tt=nw('#'+no[c.id]+' /')+' '+pl+' / '+nw(fd(c.date)+(c.start?' /':''))+(c.start?' '+nw(c.start+'h'+(c.end?' – '+c.end+'h':'')):'');
   const l1=['<b class="kwr">'+kw(c.kwh)+'</b>'+(ext?'':c.cw?'':' en batería'),dur(c),c.s0!=null&&c.s1!=null?c.s0+'% → '+c.s1+'%':c.s0!=null?'inicio '+c.s0+'%':c.s1!=null?'final '+c.s1+'%':'',c.v2c!=null?'importe del cargador '+eur(c.v2c):''];
   const q=cons[c.id],kc=kmc[c.id]||(q?{seg:q.km,tot:q.tot}:null),blue=[],ot=q?q.odo:c.odo;
-  if(q){blue.push('<b>Consumo '+n1(q.k100)+' kWh/100 km</b>',Math.round(q.pc)+'% de batería ('+n1(q.kwh)+' kWh)');if(q.flag)blue.push('poco fiable')}
+  if(q){blue.push('<b>Consumo '+n1(q.k100)+' kWh/100 km</b>',Math.round(q.pc)+'% de batería ('+n1(q.kwh)+' kWh)');}
   if(kc)blue.push(fkm(kc.seg)+' km recorridos');
   if(ot>0)blue.push('<b class="kmx">'+fkm(ot)+' km</b>');
   const consRow=blue.length?'<small class="kmln">'+jn(blue)+'</small>':'';
@@ -532,7 +533,7 @@ function renderKm(){
  const row=(l,v,o)=>'<div class="item"><div><span class="t">'+l+'</span>'+cl(o)+'</div><div class="num">'+fkm(v)+' km</div></div>',h=t=>'<div class="msg" style="font-weight:700;margin:14px 0 2px">'+t+'</div>';
  const lp=cs[cs.length-1],cap=S.cfg.cap>0?S.cfg.cap:51.5;
  let c1='';
- if(ckm>0)c1='<div class="item"><div><span class="t">Consumo medio entre cargas</span><small>'+n1(ck)+' kWh en '+fkm(ckm)+' km (batería de '+n1(cap)+' kWh)</small></div><div class="num cons">'+n1(ck/ckm*100)+' kWh/100 km</div></div>'+'<div class="item"><div><span class="t">Última carga ('+fd(lp.date)+')</span><small>'+Math.round(lp.pc)+'% de batería · '+fkm(lp.km)+' km'+(lp.flag?' · poco fiable':'')+'</small></div><div class="num cons">'+n1(lp.k100)+' kWh/100 km</div></div>';
+ if(ckm>0)c1='<div class="item"><div><span class="t">Consumo medio entre cargas</span><small>'+n1(ck)+' kWh en '+fkm(ckm)+' km (batería de '+n1(cap)+' kWh)</small></div><div class="num cons">'+n1(ck/ckm*100)+' kWh/100 km</div></div>'+'<div class="item"><div><span class="t">Última carga ('+fd(lp.date)+')</span><small>'+Math.round(lp.pc)+'% de batería · '+fkm(lp.km)+' km'+'</small></div><div class="num cons">'+n1(lp.k100)+' kWh/100 km</div></div>';
  else c1='<div class="msg">Para ver el consumo apunta en las cargas el % de batería de inicio y fin, y la distancia.</div>';
  const sd=d=>{const q=d.split('-');return q[2]+'/'+q[1]+'/'+q[0].slice(2)};
  $('kmbox').innerHTML='<div class="kmh">Kilómetros</div>'+'<div class="item"><div><span class="t">Total recorrido</span><small>Estadísticas desde la carga #'+fn+' del '+sd(fd0)+'</small></div><div class="num">'+fkm(tot)+' km</div></div>'+c1+h('Por mes')+Object.keys(mo).sort().reverse().map(x=>row(new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}),mo[x],cmo[x])).join('')+h('Por semanas')+Object.keys(wk).sort().reverse().map(x=>row('Semana del '+fd(x),wk[x],cwk[x])).join('');
@@ -643,6 +644,28 @@ $('cfmy').addEventListener('click',()=>{$('cfm').hidden=true;const f=cfmCb;cfmCb
 $('cfmn').addEventListener('click',()=>{$('cfm').hidden=true;cfmCb=null});
 $('nt').value=S.notes;
 $('nt').addEventListener('input',()=>{S.notes=$('nt').value;save()});
+/* estimación de kWh por % de batería o por tiempo */
+{
+ const h=document.createElement('div');h.className='msg';$('cs0').closest('.row').after(h);
+ let auto='';
+ const power=place=>{const v=S.charges.filter(c=>c.type!=='ext'&&c.place===place&&!(c.parts&&c.parts.length>1)&&c.start&&c.end&&c.kwh>0).map(c=>(c.cw?c.kwh:c.kwh*(1+S.cfg.ls/100))/(durMin(c)/60)).filter(x=>x>1.5&&x<11).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:3.2};
+ const est=()=>{
+  const ck=$('ck');
+  if(ck.value!==''&&ck.value!==auto){h.textContent='';return}
+  let v=null,why='';
+  const s0=pct($('cs0').value),s1=pct($('cs1').value),cap=S.cfg.cap>0?S.cfg.cap:51.5,loss=1+S.cfg.ls/100;
+  if(!xparts.length){
+   if(s0!=null&&s1!=null&&s1>s0){const b=(s1-s0)/100*cap;v=cwOn?b*loss:b;why='por el '+Math.round(s1-s0)+' % de batería'}
+   else if($('cs').value&&$('ce').value){const w=durMin({start:$('cs').value,end:$('ce').value})/60*power($('cl').value);v=cwOn?w:w/loss;why='por el tiempo (aproximado)'}
+  }
+  if(v==null){if(auto!==''&&ck.value===auto)ck.value='';auto='';h.textContent='';return}
+  auto=v.toFixed(2);ck.value=auto;h.textContent='kWh estimados '+why+'. Puedes corregirlos.';
+ };
+ ['cs0','cs1','cs','ce','cl'].forEach(i=>{$(i).addEventListener('input',est);$(i).addEventListener('change',est)});
+ ['cwb','cpAdd'].forEach(i=>$(i).addEventListener('click',est));
+ $('ck').addEventListener('input',()=>{auto='';h.textContent=''});
+ ['cb','cCancel'].forEach(i=>$(i).addEventListener('click',()=>setTimeout(()=>{if($('ck').value===''){auto='';h.textContent=''}})));
+}
 applyV2C();
 renameEnt();
 fillPrices();
