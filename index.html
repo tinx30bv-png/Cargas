@@ -452,9 +452,9 @@ function totalCons(){
 function renderList(){
  const av=avg(),asc=S.charges.slice().sort(cmp),no={},cons={};asc.forEach((c,i)=>{no[c.id]=i+1});const cl=consumo();cl.forEach(q=>{cons[q.id]=q});let ak=0,am=0;cl.forEach(q=>{ak+=q.kwh;am+=q.km});
  const kmc={};let po=null,fo0=null;asc.forEach(c=>{if(c.odo>0){if(fo0==null)fo0=c.odo;if(po!=null&&c.odo>po)kmc[c.id]={seg:c.odo-po,tot:c.odo-fo0};po=c.odo}});
- let gt=0,gm=0;asc.forEach(c=>{const r=calc(c,av);if(r.miss)gm++;else gt+=r.cost});
+ let gt=0,gm=0,lv=0,lk=0,lt=0;asc.forEach(c=>{const r=calc(c,av);if(r.miss)gm++;else{gt+=r.cost;if(c.type!=='ext'){lv+=r.ep*r.wall;lk+=r.wall;lt+=r.cost}}});
  const tc=totalCons(),ie=(S.cfg.cap>0?S.cfg.cap:51.5)*(S.cfg.ini>=0?S.cfg.ini:100)/100,kt=asc.reduce((a,c)=>a+c.kwh,0)+ie,avgT=(tc&&po>0&&tc.used>0)?tc.used/po*100:null;
- $('kmtop').innerHTML=(po!=null||asc.length)?'<div class="msg"><b class="kmx">Km totales del coche: '+(po!=null?fkm(po):'—')+' km</b> / <b class="kmx">kWh totales: '+kw(kt)+'</b>'+(avgT!=null?' / <b class="avg">Consumo medio total: '+n1(avgT)+' kWh/100 km ('+n1((kt-(S.cfg.cap>0?S.cfg.cap:51.5))/po*100)+' kWh/100 km con pérdidas)</b>':'')+(po>0?' / <b class="eur">Gasto medio: '+eur(gt/po*100)+'/100 km</b>':'')+' / <b class="eur">Gasto total: '+eur(gt)+(gm?' (faltan '+gm+' sin precio)':'')+'</b></div>':'';
+ $('kmtop').innerHTML=(po!=null||asc.length)?'<div class="msg"><b class="kmx">Km totales del coche: '+(po!=null?fkm(po):'—')+' km</b> / <b class="kmx">kWh totales: '+kw(kt)+'</b>'+(avgT!=null?' / <b class="avg">Consumo medio total: '+n1(avgT)+' kWh/100 km ('+n1((kt-(S.cfg.cap>0?S.cfg.cap:51.5))/po*100)+' kWh/100 km con pérdidas)</b>':'')+(po>0?' / <b class="eur">Gasto medio: '+eur(gt/po*100)+'/100 km</b>':'')+(lk>0?' / <b class="eur">Precio medio de la luz: '+luz(lv,lt,lk)+'</b>':'')+' / <b class="eur">Gasto total: '+eur(gt)+(gm?' (faltan '+gm+' sin precio)':'')+'</b></div>':'';
  const nw=t=>'<span class="nw">'+t+'</span>',jn=a=>a.filter(Boolean).map((x,i,r)=>nw(x+(i<r.length-1?' /':''))).join(' '),f3=v=>v.toLocaleString('es-ES',{minimumFractionDigits:3,maximumFractionDigits:3});
  $('list').innerHTML=asc.slice().reverse().map(c=>{
   const r=calc(c,av),ext=c.type==='ext',pl=esc(c.place||(ext?'Carga externa':'Casa')),kind=isEnt(c)?'k-fam':ext?'k-ext':'k-own';
@@ -467,7 +467,7 @@ function renderList(){
   const consRow=blue.length?'<small class="kmln">'+jn(blue)+'</small>':'';
   let rows='';
   if(!ext){
-   rows+='<small>'+jn([c.cw?'Pérdidas incluidas':'Red: '+kw(r.wall),r.est?'precio estimado':''])+'</small>';
+   rows+='<small>'+jn([c.cw?'':'Red: '+kw(r.wall),r.est?'precio estimado':''])+'</small>';
    if(c.parts&&c.parts.length>1)rows+='<small>'+jn(c.parts.map(p=>(p.date!==c.date?fd(p.date)+' ':'')+p.start+'–'+p.end+' · '+kw(p.kwh)+(p.v2c!=null?' · cargador '+eur(p.v2c):'')))+'</small>';
    if(!r.miss){const d=r.det;
     rows+='<small>'+jn(['Precio medio '+f3(r.ep)+' €/kWh','Energía '+eur(d.en),d.ls>0.004?'Pérdida energética '+eur(d.ls):'',d.pj>0.004?'Peajes '+eur(d.pj):'',d.bs>0.004?'Bono social '+eur(d.bs):'','Sin impuestos '+eur(d.sub)])+'</small>';
@@ -487,6 +487,12 @@ function setRange(r){const n=new Date(),y=n.getFullYear(),mo=n.getMonth();let a=
  else if(r==='30'){b=dstr(n);a=dstr(new Date(y,mo,n.getDate()-29))}
  else if(r==='y'){a=y+'-01-01';b=y+'-12-31'}
  $('sd0').value=a;$('sd1').value=b;renderSum();renderDg()}
+const pkwh=v=>v.toFixed(3).replace('.',',')+' €/kWh';
+const luz=(v,t,k)=>pkwh(v/k)+' ('+pkwh(t/k)+' con impuestos)';
+const PT=[['p','Parking'],['e','Entrena'],['o','Externas (tarifa)']],ptype=c=>isEnt(c)?'e':c.type==='ext'?'o':'p';
+/* precio de la luz: sin impuestos en cargas propias; en externas, la tarifa cobrada */
+const addP=(x,c,r)=>{const ext=c.type==='ext',k=ext?c.kwh:r.wall,v=ext?r.cost:r.ep*r.wall;if(!(k>0))return;const y=(x.pt||(x.pt={}))[ptype(c)]||(x.pt[ptype(c)]={v:0,k:0,t:0});y.v+=v;y.k+=k;y.t+=r.cost;if(!ext){x.lt=(x.lt||0)+r.cost;x.lv=(x.lv||0)+v;x.lk=(x.lk||0)+k}};
+const byType=x=>PT.filter(t=>x.pt&&x.pt[t[0]]).map(t=>{const y=x.pt[t[0]];return[t[1],t[0]==='o'?pkwh(y.v/y.k):luz(y.v,y.t,y.k)]});
 function renderSum(){
  const f=$('sf').value,m=$('sm').value,av=avg(),k=S.cfg,all=S.charges.slice().sort(cmp),km={};let prev=null;
  all.forEach(c=>{if(c.odo>0){if(prev!=null&&c.odo>prev)km[c.id]=c.odo-prev;prev=c.odo}});
@@ -497,10 +503,11 @@ function renderSum(){
   if(f==='p'&&!(c.type==='own'&&!isEnt(c)))return;if(f==='o'&&!(c.type==='ext'&&!isEnt(c)))return;if(f==='e'&&!isEnt(c))return;
   const r=calc(c,av),key=m==='m'?c.date.slice(0,7):m==='y'?c.date.slice(0,4):mondayKey(c.date),o=g[key]||(g[key]={n:0,kwh:0,cost:0,km:0,miss:0,ck:0});
   if(!dmin||c.date<dmin)dmin=c.date;if(!dmax||c.date>dmax)dmax=c.date;if(!r.miss){kok+=c.kwh;if(!cmax||r.cost>cmax.v)cmax={v:r.cost,d:c.date};if(!cmin||r.cost<cmin.v)cmin={v:r.cost,d:c.date}}
-  [o,t].forEach(x=>{x.n++;x.kwh+=c.kwh;x.km+=km[c.id]||0;if(r.miss)x.miss++;else{x.cost+=r.cost;if(af)x.ck+=r.cost}});
+  [o,t].forEach(x=>{x.n++;x.kwh+=c.kwh;x.km+=km[c.id]||0;if(r.miss)x.miss++;else{x.cost+=r.cost;if(af)x.ck+=r.cost;addP(x,c,r)}});
  });
  const row=(lab,o)=>{
   let s=o.n+(o.n===1?' carga':' cargas')+' · '+kw(o.kwh)+(o.km?' · '+fkm(o.km)+' km':'')+(o.miss?' · '+o.miss+' sin precio/importe':'');
+  if(o.lk>0)s+='<br>Precio medio de la luz: <b>'+luz(o.lv,o.lt,o.lk)+'</b>';{const d=byType(o);if(f==='a'&&(d.length>1||!o.lk))s+='<br>'+d.map(x=>x[0]+' '+x[1]).join('<br>')}
   if(f==='a'&&o.km>0&&k.gl>0&&k.gp>0){const gas=o.km*k.gl/100*k.gp;s+='<br>Gasolina: '+eur(gas)+' · Ahorro: <b>'+eur(gas-o.ck)+'</b>'}
   return '<div class="item"><div><span class="t">'+lab+'</span><small>'+s+'</small></div><div class="num">'+eur(o.cost)+'</div></div>';
  };
@@ -508,6 +515,7 @@ function renderSum(){
  {const a=$('sd0').value||dmin,b=$('sd1').value||dmax,days=a&&b?Math.max(1,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)+1):0,L=[];
   if(t.n){L.push(['Periodo',a?fd(a)+' – '+fd(b):'—']);L.push(['Cargas',t.n]);L.push(['Energía',kw(t.kwh)]);L.push(['Gasto',eur(t.cost)]);
    if(kok>0)L.push(['Precio medio',(t.cost/kok).toFixed(3).replace('.',',')+' €/kWh']);
+   if(t.lk>0)L.push(['Precio medio de la luz',luz(t.lv,t.lt,t.lk)]);if(f==='a')byType(t).forEach(x=>L.push(['Luz · '+x[0],x[1]]));
    if(days>0)L.push(['Gasto por día',eur(t.cost/days)]);
    if(t.km>0&&t.ck>0)L.push(['Coste por 100 km',eur(t.ck/t.km*100)]);
    if(cmax)L.push(['Carga más cara',eur(cmax.v)+' ('+fd(cmax.d)+')']);
