@@ -85,6 +85,10 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 .it small.kmln{color:var(--acc)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kmx{color:#c9a3ff}}
 :root[data-theme="dark"] .kmx{color:#c9a3ff}
+ .row.part{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:4px 8px;margin-top:10px;border-top:1px solid var(--line)}
+.part label{white-space:nowrap}
+.part input{padding:10px 6px}
+.part button.mini{align-self:end;width:100%;height:46px}
 </style>
 </head>
 <body>
@@ -131,7 +135,7 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <div class="row">
 <div><label for="cs">Hora de inicio</label><input id="cs" type="time"></div>
 <div><label for="ce">Hora de fin</label><input id="ce" type="time"></div>
-<div><label for="cv2">Importe cargador</label><div class="suf" data-s="€"><input id="cv2" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
+<div><label for="cv2">€ cargador</label><div class="suf" data-s="€"><input id="cv2" type="number" step="0.01" min="0" inputmode="decimal"></div></div>
 </div>
 <div id="cparts"></div>
 <div class="row"><button type="button" class="mini ghost" id="cpAdd">+ Añadir otro horario</button></div>
