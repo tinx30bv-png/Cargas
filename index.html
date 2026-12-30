@@ -200,7 +200,6 @@ summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc);padding:4
 <div class="row">
 <button type="button" class="mini ghost" data-r="m">Este mes</button>
 <button type="button" class="mini ghost" data-r="p">Mes pasado</button>
-<button type="button" class="mini ghost" data-r="30">30 días</button>
 <button type="button" class="mini ghost" data-r="y">Este año</button>
 <button type="button" class="mini ghost" data-r="">Todo</button>
 </div>
@@ -508,12 +507,14 @@ function setRange(r){const n=new Date(),y=n.getFullYear(),mo=n.getMonth();let a=
 function renderSum(){
  const f=$('sf').value,m=$('sm').value,av=avg(),k=S.cfg,all=S.charges.slice().sort(cmp),km={};let prev=null;
  all.forEach(c=>{if(c.odo>0){if(prev!=null&&c.odo>prev)km[c.id]=c.odo-prev;prev=c.odo}});
+ let pmax=null,pmin=null;
  const g={},t={n:0,kwh:0,cost:0,km:0,miss:0,ck:0};let seen=false,kok=0,dmin='',dmax='',cmax=null,cmin=null;
  all.forEach(c=>{
   const af=seen;if(c.odo>0)seen=true;
   if(!inRange(c.date))return;
   if(f==='p'&&!(c.type==='own'&&!isEnt(c)))return;if(f==='o'&&!(c.type==='ext'&&!isEnt(c)))return;if(f==='e'&&!isEnt(c))return;
   const r=calc(c,av),key=m==='m'?c.date.slice(0,7):m==='y'?c.date.slice(0,4):mondayKey(c.date),o=g[key]||(g[key]={n:0,kwh:0,cost:0,km:0,miss:0,ck:0});
+  if(!r.miss&&r.cost>0&&r.wall>0){const p=r.cost/r.wall;if(!pmax||p>pmax.v)pmax={v:p,d:c.date};if(!pmin||p<pmin.v)pmin={v:p,d:c.date}}
   if(!dmin||c.date<dmin)dmin=c.date;if(!dmax||c.date>dmax)dmax=c.date;if(!r.miss){kok+=c.kwh;if(!cmax||r.cost>cmax.v)cmax={v:r.cost,d:c.date};if(!cmin||r.cost<cmin.v)cmin={v:r.cost,d:c.date}}
   [o,t].forEach(x=>{x.n++;x.kwh+=c.kwh;x.km+=km[c.id]||0;if(r.miss)x.miss++;else{x.cost+=r.cost;if(af)x.ck+=r.cost}});
  });
@@ -528,7 +529,8 @@ function renderSum(){
    if(kok>0)L.push(['Precio medio',(t.cost/kok).toFixed(3).replace('.',',')+' €/kWh']);
    if(days>0)L.push(['Gasto por día',eur(t.cost/days)]);
    if(t.km>0&&t.ck>0)L.push(['Coste por 100 km',eur(t.ck/t.km*100)]);
-   if(cmax)L.push(['Carga más cara',eur(cmax.v)+' ('+fd(cmax.d)+')']);
+   if(pmax)L.push(['kWh más caro',f3(pmax.v)+' € ('+fd(pmax.d)+')']);if(pmin)L.push(['kWh más barato',f3(pmin.v)+' € ('+fd(pmin.d)+')']);
+          if(cmax)L.push(['Carga más cara',eur(cmax.v)+' ('+fd(cmax.d)+')']);
    if(cmin&&cmin!==cmax)L.push(['Carga más barata',eur(cmin.v)+' ('+fd(cmin.d)+')'])}
   $('stat').innerHTML=L.length?L.map(x=>'<div class="item"><div><span class="t">'+x[0]+'</span></div><div class="num">'+x[1]+'</div></div>').join(''):''}
  $('sum').innerHTML=keys.length?'<div class="big">'+eur(t.cost)+'</div><div class="msg">Total'+(t.miss?' (sin contar '+t.miss+' sin precio/importe)':'')+'</div>'+keys.map(x=>row(m==='m'?new Date(x+'-01T12:00:00').toLocaleDateString('es-ES',{month:'long',year:'numeric'}):m==='y'?x:'Semana del '+fd(x),g[x])).join(''):'<div class="msg">Sin datos todavía.</div>';
@@ -677,6 +679,11 @@ save();
 renderPlaces();renderHist();showDay();renderAll();
 showStore();
 })();
+</script><style>#stat .num{color:var(--acc)}</style>
+<script>
+const rb=document.querySelectorAll('[data-r]');
+rb.forEach(b=>b.addEventListener('click',()=>rb.forEach(x=>x.classList.toggle('on',x===b))));
+['sd0','sd1'].forEach(i=>document.getElementById(i).addEventListener('change',()=>rb.forEach(x=>x.classList.remove('on'))));
 </script>
 </body>
 </html>
